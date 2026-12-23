@@ -17,6 +17,15 @@
 <a href="https://play.google.com/store/apps/details?id=com.vadhod.apkextractor">
   <img src="docs/assets/google-play-badge.png" alt="Get it on Google Play" height="70">
 </a>
+<a href="https://f-droid.org/packages/com.vadhod.apkextractor/">
+  <img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="70">
+</a>
+<a href="https://github.com/pgxor/com.vadhod.apkextractor/releases/latest">
+  <img src="docs/assets/github-badge.png" alt="Get it on GitHub" height="70">
+</a>
+<a href="https://pgxor.pages.dev/apk-extractor/">
+  <img src="docs/assets/website-badge.png" alt="Visit the website" height="70">
+</a>
 
 </div>
 
@@ -89,15 +98,15 @@ Your backups actually reinstall.
 | --- | --- | --- |
 | **Google Play** | [play.google.com](https://play.google.com/store/apps/details?id=com.vadhod.apkextractor) | Recommended — automatic updates |
 | **GitHub Releases** | [Latest release](https://github.com/pgxor/com.vadhod.apkextractor/releases/latest) | Signed `.apk` + source archives |
-| **F-Droid** | _submission in progress_ | See [`docs/FDROID.md`](docs/FDROID.md) |
+| **F-Droid** | [f-droid.org](https://f-droid.org/packages/com.vadhod.apkextractor/) | Built from source — automatic updates |
 
 Website: **[pgxor.pages.dev/apk-extractor](https://pgxor.pages.dev/apk-extractor/)** —
 [downloads and checksums](https://pgxor.pages.dev/apk-extractor/download/) ·
 [privacy policy](https://pgxor.pages.dev/apk-extractor/privacy/)
 
 > [!IMPORTANT]
-> **The GitHub APK and the Play Store APK are signed with different keys.** Google Play re-signs
-> uploads with its own app-signing key, so the GitHub build will not install *over* a Play install
+> **The Play Store APK is signed with a different key from the GitHub and F-Droid APKs.** Google Play re-signs
+> uploads with its own app-signing key, so the other builds will not install *over* a Play install
 > (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`). Pick one source and stay with it, or uninstall first when
 > switching. Every release lists a SHA-256 checksum — verify it before sideloading.
 
