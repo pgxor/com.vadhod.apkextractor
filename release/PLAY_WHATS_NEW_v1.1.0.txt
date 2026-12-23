@@ -1,0 +1,13 @@
+New
+• Pull down to refresh, with a clear progress bar
+• The app list updates by itself when you return
+• Uninstall button for user apps
+• About dialog in Settings
+• Works on devices with no folder picker
+
+Fixed
+• Newly installed apps missing from the list
+• Exports lost when rotating the phone or after the export folder was deleted
+• Screen freezing after pressing Back during an extraction
+• Dark theme text that was hard to read
+• Split apps saved with the wrong file ending

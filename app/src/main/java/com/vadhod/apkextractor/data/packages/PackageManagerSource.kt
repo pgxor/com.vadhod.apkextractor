@@ -53,7 +53,6 @@ class PackageManagerSource(
             lastUpdateTime = lastUpdateTime,
             minSdk = ai.minSdkVersion,
             targetSdk = ai.targetSdkVersion,
-            isEnabled = ai.enabled,
         )
     }
 

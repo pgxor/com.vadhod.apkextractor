@@ -1,0 +1,10 @@
+New:
+- Pull down to refresh, with a clear progress bar. The list also updates by itself when you return.
+- Uninstall button for user apps (Android asks you to confirm).
+- Works on Google TV and other devices with no folder picker: saves to Download/Vadhod.
+
+Fixed:
+- Newly installed apps missing from the list.
+- Exports lost when rotating, or after the export folder was deleted.
+- Screen freezing after pressing Back during an extraction.
+- Very long app names.

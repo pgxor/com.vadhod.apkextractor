@@ -240,9 +240,6 @@ sealed interface ExtractResult {
   rejects the intent from apps targeting API 28+ without it). It grants no ability to remove a
   package silently; the user always confirms in system UI. Offered for user apps only. Rejected
   alternative: linking to the system App-info page (zero permissions, but two taps and leaves the app).
-- **Disable / clear cache** (added 2026-12-23): both need signature-level permissions, so the detail
-  screen only opens `ACTION_APPLICATION_DETAILS_SETTINGS` for the app. No permission needed. Rejected
-  alternatives: root or Shizuku (`rules.md` rule 3).
 - **List freshness without a receiver:** on resume the list asks
   `PackageManager.getChangedPackages(seq)` whether anything changed since the last load, so no
   broadcast receiver and no background reloads are needed.

@@ -32,3 +32,6 @@ keystore.properties
 release/*.apk
 release/*.aab
 release/*.zip
+
+# Kotlin compiler session files
+.kotlin/

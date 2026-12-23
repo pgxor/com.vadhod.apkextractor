@@ -5,7 +5,6 @@ import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.net.Uri
 import android.os.Bundle
-import android.provider.Settings as AndroidSettings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -161,7 +160,6 @@ private fun AppRoot(container: AppContainer, settings: Settings) {
 
     val iconSavedMessage = stringResource(R.string.icon_saved_to_folder, MediaStoreApkSink.FOLDER)
     val iconFailedMessage = stringResource(R.string.icon_export_failed)
-    val appInfoFailedMessage = stringResource(R.string.app_settings_unavailable)
     val folderGoneMessage = stringResource(R.string.export_folder_gone)
     val noPickerMessage = stringResource(R.string.no_folder_picker, MediaStoreApkSink.FOLDER)
 
@@ -230,21 +228,9 @@ private fun AppRoot(container: AppContainer, settings: Settings) {
         // user confirming there. Needs REQUEST_DELETE_PACKAGES (see the manifest) on Android 9+.
         runCatching {
             context.startActivity(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", app.packageName, null)))
+            vm.onUninstallRequested()
         }.onFailure {
             Toast.makeText(context, "Couldn't open the uninstaller", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    fun openAppInfo(app: AppEntry) {
-        runCatching {
-            context.startActivity(
-                Intent(
-                    AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    Uri.fromParts("package", app.packageName, null),
-                ),
-            )
-        }.onFailure {
-            Toast.makeText(context, appInfoFailedMessage, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -300,7 +286,6 @@ private fun AppRoot(container: AppContainer, settings: Settings) {
                     onShare = { shareApk(it) },
                     onExportIcon = { exportIcon(it) },
                     onUninstall = { uninstall(it) },
-                    onOpenAppInfo = { openAppInfo(it) },
                 )
             }
         }

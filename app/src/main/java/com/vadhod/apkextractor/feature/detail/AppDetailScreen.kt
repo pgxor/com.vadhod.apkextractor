@@ -14,7 +14,6 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Inventory2
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -35,13 +34,11 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vadhod.apkextractor.AppContainer
-import com.vadhod.apkextractor.R
 import com.vadhod.apkextractor.core.design.components.AppIcon
 import com.vadhod.apkextractor.core.design.components.GradientBackground
 import com.vadhod.apkextractor.core.design.components.LabeledRow
@@ -61,7 +58,6 @@ fun AppDetailScreen(
     onShare: (AppEntry) -> Unit,
     onExportIcon: (AppEntry) -> Unit,
     onUninstall: (AppEntry) -> Unit,
-    onOpenAppInfo: (AppEntry) -> Unit,
 ) {
     val signing by produceState<List<String>?>(initialValue = null, app.packageName) {
         value = runCatching { container.apkInspector.signingSha256(app.packageName) }.getOrDefault(emptyList())
@@ -91,7 +87,7 @@ fun AppDetailScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 item { HeroCard(app) }
-                item { ActionButtons(app, onExtract, onShare, onExportIcon, onUninstall, onOpenAppInfo) }
+                item { ActionButtons(app, onExtract, onShare, onExportIcon, onUninstall) }
                 item { InfoCard(app) }
                 item { SigningCard(signing) }
                 item {
@@ -156,7 +152,6 @@ private fun ActionButtons(
     onShare: (AppEntry) -> Unit,
     onExportIcon: (AppEntry) -> Unit,
     onUninstall: (AppEntry) -> Unit,
-    onOpenAppInfo: (AppEntry) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Button(onClick = { onExtract(app, ExportFormat.SingleBaseApk) }, modifier = Modifier.fillMaxWidth()) {
@@ -179,26 +174,6 @@ private fun ActionButtons(
                 Text("Icon")
             }
         }
-        // Android lets only the system disable an app or clear its cache, so this opens the app's own
-        // settings page, where both live (architecture.md §9).
-        OutlinedButton(onClick = { onOpenAppInfo(app) }, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Rounded.Settings, contentDescription = null, modifier = Modifier.padding(end = 6.dp))
-            Text(
-                stringResource(
-                    when {
-                        !app.isEnabled -> R.string.enable_or_clear_cache
-                        app.isSystem -> R.string.disable_or_clear_cache
-                        else -> R.string.clear_cache
-                    },
-                ),
-            )
-        }
-        Text(
-            stringResource(R.string.opens_android_settings),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 8.dp),
-        )
         // System apps can't be removed without root; the system dialog would only refuse.
         if (!app.isSystem) {
             OutlinedButton(
@@ -218,7 +193,6 @@ private fun InfoCard(app: AppEntry) {
     Card {
         Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             LabeledRow("Type", if (app.isSystem) "System app" else "User app")
-            if (!app.isEnabled) LabeledRow(stringResource(R.string.status), stringResource(R.string.disabled))
             LabeledRow("Version", "${app.versionName ?: "?"} (${app.versionCode})")
             LabeledRow("Size", formatBytes(app.totalSizeBytes))
             if (app.isSplit) LabeledRow("Splits", "${app.splitApkPaths.size} config split(s)")

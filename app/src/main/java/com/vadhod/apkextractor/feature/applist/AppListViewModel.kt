@@ -13,6 +13,7 @@ import com.vadhod.apkextractor.core.util.AppResult
 import com.vadhod.apkextractor.data.extract.MediaStoreApkSink
 import com.vadhod.apkextractor.data.extract.SafApkSink
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -41,6 +42,8 @@ data class AppListUiState(
     val loading: Boolean = true,
     /** A pull-to-refresh is in flight (the existing list stays visible, unlike [loading]). */
     val refreshing: Boolean = false,
+    /** That refresh has finished and is being confirmed to the user for a moment. */
+    val refreshDone: Boolean = false,
     val query: String = "",
     val sortOrder: SortOrder = SortOrder.NAME_ASC,
     val tab: AppTab = AppTab.USER,
@@ -74,6 +77,8 @@ class AppListViewModel(
     @Volatile private var bundleSplitsByDefault = true
     private var loadJob: Job? = null
     private var extractJob: Job? = null
+    private var changeCheckJob: Job? = null
+    private var uninstallRequested = false
 
     // What to do once the system picker returns. Held here, not in the UI, so rotating the screen
     // while the picker is open does not silently drop the export.
@@ -92,33 +97,59 @@ class AppListViewModel(
 
     /** Pull-to-refresh: re-reads the app list while the current one stays on screen. */
     fun refresh() {
-        _state.update { it.copy(refreshing = true) }
-        load()
+        _state.update { it.copy(refreshing = true, refreshDone = false) }
+        load(pulled = true)
     }
 
     /** On resume: silently reloads only if an app was installed, updated or removed meanwhile. */
     fun refreshIfPackagesChanged() {
-        if (loadJob?.isActive == true) return
-        viewModelScope.launch {
-            if (container.packageRepository.hasChangedSinceLastLoad()) load()
+        val checks = if (uninstallRequested) UNINSTALL_CHECKS else 1
+        uninstallRequested = false
+        changeCheckJob?.cancel()
+        changeCheckJob = viewModelScope.launch {
+            loadJob?.join()
+            repeat(checks) { attempt ->
+                if (attempt > 0) delay(UNINSTALL_CHECK_MS)
+                if (container.packageRepository.hasChangedSinceLastLoad()) {
+                    load()
+                    return@launch
+                }
+            }
         }
     }
 
-    private fun load() {
+    /**
+     * Call when the system uninstall dialog is opened. Some phones close that dialog before the app
+     * is actually gone, so the next resume keeps checking for a while instead of looking only once.
+     */
+    fun onUninstallRequested() {
+        uninstallRequested = true
+    }
+
+    private fun load(pulled: Boolean = false) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
+            val startedAt = System.nanoTime()
             val partitioned = container.packageRepository.getPartitioned()
             _state.update {
                 val installed = (partitioned.user + partitioned.system).mapTo(HashSet()) { app -> app.packageName }
                 it.copy(
                     loading = false,
-                    refreshing = false,
                     userApps = partitioned.user,
                     systemApps = partitioned.system,
                     // Drop selections for apps that were uninstalled since.
                     selected = it.selected.filterTo(HashSet()) { pkg -> pkg in installed },
                 )
             }
+            if (pulled) {
+                // Reloading often takes a split second; without this the pull looks like it did nothing.
+                delay(MIN_SPINNER_MS - (System.nanoTime() - startedAt) / 1_000_000)
+                _state.update { it.copy(refreshDone = true) }
+                delay(DONE_MESSAGE_MS)
+                _state.update { it.copy(refreshing = false) }
+                delay(BAR_CLOSE_MS) // keep the "done" wording while the bar slides shut
+            }
+            _state.update { it.copy(refreshing = false, refreshDone = false) }
         }
     }
 
@@ -215,4 +246,12 @@ class AppListViewModel(
     }
 
     fun dismissExtraction() = _state.update { it.copy(extraction = null) }
+
+    private companion object {
+        const val MIN_SPINNER_MS = 700L
+        const val DONE_MESSAGE_MS = 900L
+        const val BAR_CLOSE_MS = 400L
+        const val UNINSTALL_CHECK_MS = 500L
+        const val UNINSTALL_CHECKS = 30 // 15 seconds
+    }
 }

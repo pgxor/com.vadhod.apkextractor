@@ -6,6 +6,37 @@
 
 ---
 
+## 2026-12-23 - Version 1.1.0 prepared
+
+`versionCode` 6, `versionName` 1.1.0, F-Droid changelog `6.txt` and the Play "What's new" text
+(`release/PLAY_WHATS_NEW_v1.1.0.txt`) added. Not tagged or published in this entry.
+
+## 2026-12-23 - Phone testing (moto g45 5G, Android 15); refresh bar
+
+**Decision (user):** no disable or clear-cache buttons, since Android does not let a normal app do either.
+The shortcut to the system page that had been added for this was removed.
+
+**What changed.**
+- Pull-to-refresh did nothing when the pull began on the title, tabs or search box, and the spinner was
+  hard to see. `PullToRefreshBox` now wraps the whole screen, and the new `RefreshBar`
+  (`core/design/components`) names each step. The refreshing and done steps stay up for a minimum time.
+- After an uninstall, the detail page of the removed app could stay open: the system dialog closed before
+  the app was gone, so the single check on resume found no change. `onUninstallRequested()` makes that
+  resume keep checking for up to 15 seconds.
+- The batch Extract button had no accessibility label. Material hides the text of an extended FAB from
+  screen readers, so the label is now on the icon.
+
+**Checked on the phone (debug build):** pulls from the list, tabs, System tab and "No matches"; scrolling
+does not refresh; uninstall cancel and confirm; APK byte-identical; `.apks` splits byte-identical;
+rotation while choosing a folder; icon PNG; share sheet opens (nothing sent); batch of 3 with name
+collisions; deleted folder asks again.
+**Checked on the phone (R8 release variant, `.qa` suffix, debug-signed):** sort and its persistence,
+Settings, dark theme, refresh on return after install and uninstall, system app page, batch of 3.
+
+**Verification:** 27 unit tests green, lint 0 errors, `assembleRelease` green.
+**Not verified:** the release-signed APK, a real Chromecast, Samsung, D-pad navigation, and the final
+build on Google TV.
+
 ## 2026-12-23 - Edge-case testing on emulators; seven fixes
 
 Tested on emulators (no phone attached): Google TV 14, Android 13, Android 10. Before/after compared

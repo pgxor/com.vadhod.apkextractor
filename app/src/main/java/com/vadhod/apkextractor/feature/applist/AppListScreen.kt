@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Apps
@@ -31,21 +33,25 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.vadhod.apkextractor.R
 import com.vadhod.apkextractor.core.design.components.AppListItem
 import com.vadhod.apkextractor.core.design.components.GradientBackground
 import com.vadhod.apkextractor.core.design.components.LoadingState
 import com.vadhod.apkextractor.core.design.components.MessageState
 import com.vadhod.apkextractor.core.design.components.PillTab
 import com.vadhod.apkextractor.core.design.components.PillTabs
+import com.vadhod.apkextractor.core.design.components.RefreshBar
 import com.vadhod.apkextractor.core.design.components.SearchField
 import com.vadhod.apkextractor.core.model.AppEntry
 import com.vadhod.apkextractor.core.model.ExportFormat
@@ -68,55 +74,71 @@ fun AppListScreen(
     appsForSelection: () -> List<AppEntry>,
 ) {
     val visible = state.visibleApps
-    Scaffold(
-        containerColor = Color.Transparent,
-        topBar = {
-            AppListTopBar(
-                state = state,
-                onSortSelected = onSortSelected,
-                onOpenSettings = onOpenSettings,
-                onClearSelection = onClearSelection,
-                onSelectAllVisible = onSelectAllVisible,
-            )
-        },
-        floatingActionButton = {
-            if (state.selectionMode) {
-                ExtendedFloatingActionButton(
-                    onClick = { onExtractSelected(appsForSelection(), null) },
-                    icon = { Icon(Icons.Rounded.Download, contentDescription = null) },
-                    text = { Text("Extract ${state.selected.size}", fontWeight = FontWeight.Bold) },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                )
-            }
-        },
-    ) { padding ->
-        GradientBackground {
-            Column(
-                // Edge-to-edge windows are not resized for the keyboard, so it would cover the results.
-                modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding(),
-            ) {
-                PillTabs(
-                    tabs = listOf(
-                        PillTab("User", state.userApps.size),
-                        PillTab("System", state.systemApps.size),
-                    ),
-                    selectedIndex = if (state.tab == AppTab.USER) 0 else 1,
-                    onSelect = { onTabSelected(if (it == 0) AppTab.USER else AppTab.SYSTEM) },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
-                SearchField(
-                    value = state.query,
-                    onValueChange = onQueryChange,
-                    placeholder = "Search apps or packages",
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                )
-
-                PullToRefreshBox(
-                    isRefreshing = state.refreshing,
-                    onRefresh = onRefresh,
-                    modifier = Modifier.fillMaxSize(),
+    val pullState = rememberPullToRefreshState()
+    // Wraps the whole screen, not just the list, so a pull that starts on the title, tabs or search
+    // box works too. Those parts are marked verticalScroll only so that they report the gesture.
+    PullToRefreshBox(
+        isRefreshing = state.refreshing,
+        onRefresh = onRefresh,
+        state = pullState,
+        indicator = {}, // RefreshBar below says what is happening in words instead.
+    ) {
+        Scaffold(
+            containerColor = Color.Transparent,
+            topBar = {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    AppListTopBar(
+                        state = state,
+                        onSortSelected = onSortSelected,
+                        onOpenSettings = onOpenSettings,
+                        onClearSelection = onClearSelection,
+                        onSelectAllVisible = onSelectAllVisible,
+                    )
+                }
+            },
+            floatingActionButton = {
+                if (state.selectionMode) {
+                    val extractLabel = stringResource(R.string.extract_count, state.selected.size)
+                    ExtendedFloatingActionButton(
+                        onClick = { onExtractSelected(appsForSelection(), null) },
+                        // Material hides this button's text from screen readers and expects the icon to carry the label.
+                        icon = { Icon(Icons.Rounded.Download, contentDescription = extractLabel) },
+                        text = { Text(extractLabel, fontWeight = FontWeight.Bold) },
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    )
+                }
+            },
+        ) { padding ->
+            GradientBackground {
+                Column(
+                    // Edge-to-edge windows are not resized for the keyboard, so it would cover the results.
+                    modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding(),
                 ) {
+                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                        PillTabs(
+                            tabs = listOf(
+                                PillTab("User", state.userApps.size),
+                                PillTab("System", state.systemApps.size),
+                            ),
+                            selectedIndex = if (state.tab == AppTab.USER) 0 else 1,
+                            onSelect = { onTabSelected(if (it == 0) AppTab.USER else AppTab.SYSTEM) },
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        )
+                        SearchField(
+                            value = state.query,
+                            onValueChange = onQueryChange,
+                            placeholder = "Search apps or packages",
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                        )
+                    }
+                    RefreshBar(
+                        fraction = { pullState.distanceFraction },
+                        refreshing = state.refreshing,
+                        done = state.refreshDone,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    )
+
                     when {
                         state.loading -> LoadingState()
                         // A lazy list even though it holds one item: PullToRefreshBox only sees the

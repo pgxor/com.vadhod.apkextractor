@@ -7,18 +7,21 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.1.0] — 2026-12-23
+
+Feature release (`versionCode` 6).
+
 ### Added
 
 - **Pull to refresh** on the app list ([#1](https://github.com/pgxor/com.vadhod.apkextractor/issues/1)).
   The list also refreshes by itself when you return to the app and something was installed, updated
   or removed meanwhile, using `PackageManager.getChangedPackages()` (no broadcast receiver, no
-  background work). Pulling also works on the empty "No matches" and "No apps here" screens.
+  background work). Pulling also works on the empty "No matches" and "No apps here" screens,
+  and from the title, tabs and search box. A labelled bar shows each step, from "Pull to refresh" to
+  "App list refreshed".
 - **Uninstall button** on the detail screen for user apps
   ([#1](https://github.com/pgxor/com.vadhod.apkextractor/issues/1)). It opens Android's own
   uninstall confirmation dialog via `ACTION_DELETE`.
-
-- **Disable and clear-cache shortcut** on the detail screen. It opens Android's own settings page for
-  the app, because Android does not let a normal app do either directly. Disabled apps are marked.
 - **Export on devices without a folder picker**, such as Google TV
   ([#3](https://github.com/pgxor/com.vadhod.apkextractor/issues/3)). APKs and icons are saved to
   `Download/Vadhod` through MediaStore, with no new permission. Devices with a picker are unchanged.
@@ -38,6 +41,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - If the export folder was deleted, every export failed. The app now asks for a new folder.
 - Very long app names, especially in non-Latin scripts, could exceed the 255-byte file-name limit.
 - A double tap on Extract could start two extractions at once.
+- The batch **Extract** button had no label for screen readers.
 - The keyboard no longer covers the search results or the "No matches" message.
 
 ## [1.0.2] — 2026-08-25
