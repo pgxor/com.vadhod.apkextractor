@@ -4,7 +4,7 @@ import java.io.OutputStream
 
 /**
  * Abstraction over *where* an extracted APK is written. Production uses [SafApkSink] (Storage Access
- * Framework); tests can supply a temp-dir sink. Keeping this an interface lets [ApkExtractor] stay
+ * Framework), or [MediaStoreApkSink] on devices without a folder picker; tests can supply a temp-dir sink. Keeping this an interface lets [ApkExtractor] stay
  * free of Android/SAF types and be unit-tested (architecture.md §11).
  */
 interface ApkSink {
@@ -21,6 +21,9 @@ interface SinkFile {
     val displayName: String
 
     fun openOutputStream(): OutputStream
+
+    /** Called once after everything was written and closed. Sinks that hide unfinished files reveal them here. */
+    fun commit() {}
 
     /** Removes a partially-written file after a failure, so no corrupt output is left behind. */
     fun delete()

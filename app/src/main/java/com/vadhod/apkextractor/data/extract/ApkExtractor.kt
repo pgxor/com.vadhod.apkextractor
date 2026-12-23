@@ -74,6 +74,7 @@ class ApkExtractor(private val dispatchers: DispatcherProvider) {
                     out.flush()
                 }
             }
+            file.commit()
         } catch (e: Throwable) {
             file.delete()
             throw e
@@ -120,6 +121,7 @@ class ApkExtractor(private val dispatchers: DispatcherProvider) {
                     }
                 }
             }
+            file.commit()
         } catch (e: Throwable) {
             file.delete()
             throw e

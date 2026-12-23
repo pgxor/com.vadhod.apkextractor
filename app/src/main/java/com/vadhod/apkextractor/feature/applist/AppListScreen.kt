@@ -4,8 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -90,7 +92,10 @@ fun AppListScreen(
         },
     ) { padding ->
         GradientBackground {
-            Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            Column(
+                // Edge-to-edge windows are not resized for the keyboard, so it would cover the results.
+                modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding(),
+            ) {
                 PillTabs(
                     tabs = listOf(
                         PillTab("User", state.userApps.size),
@@ -114,11 +119,18 @@ fun AppListScreen(
                 ) {
                     when {
                         state.loading -> LoadingState()
-                        visible.isEmpty() -> MessageState(
-                            icon = if (state.query.isBlank()) Icons.Rounded.Apps else Icons.Rounded.SearchOff,
-                            title = if (state.query.isBlank()) "No apps here" else "No matches",
-                            subtitle = if (state.query.isBlank()) null else "Try a different search term.",
-                        )
+                        // A lazy list even though it holds one item: PullToRefreshBox only sees the
+                        // gesture through nested scrolling, so a plain Column could not be pulled.
+                        visible.isEmpty() -> LazyColumn(modifier = Modifier.fillMaxSize()) {
+                            item {
+                                MessageState(
+                                    icon = if (state.query.isBlank()) Icons.Rounded.Apps else Icons.Rounded.SearchOff,
+                                    title = if (state.query.isBlank()) "No apps here" else "No matches",
+                                    subtitle = if (state.query.isBlank()) null else "Try a different search term.",
+                                    modifier = Modifier.fillParentMaxSize(),
+                                )
+                            }
+                        }
                         else -> LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 96.dp),

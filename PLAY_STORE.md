@@ -118,7 +118,8 @@ actually reinstall.
 ★ PRIVATE BY DESIGN
 • 100% offline — the app has NO internet permission at all.
 • No tracking, no analytics, no ads, no accounts.
-• Nothing ever leaves your device. Files are saved only to the folder you choose.
+• Nothing ever leaves your device. Files are saved only to the folder you choose (or
+  Download/Vadhod on devices without a folder picker).
 
 ★ EXTRACT & BACK UP
 • Browse every installed app, split into System and User tabs.

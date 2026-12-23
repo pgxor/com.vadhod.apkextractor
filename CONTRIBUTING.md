@@ -10,9 +10,9 @@ These are enforced in review, and some are enforced by tests. A PR that breaks o
 1. **No `INTERNET` permission, ever.** No networking code, telemetry, analytics, crash reporting, ads,
    or SDKs that phone home. `app/src/test/java/com/vadhod/apkextractor/NoInternetPermissionTest.kt`
    fails the build if `INTERNET` or `ACCESS_NETWORK_STATE` appears in the manifest — do not disable it.
-2. **Pure non-root.** Public `PackageManager` + Storage Access Framework only. No `su`, no Shizuku, no
+2. **Pure non-root.** Public `PackageManager`, SAF and the MediaStore fallback only. No `su`, no Shizuku, no
    reflection into hidden APIs.
-3. **Least privilege.** Storage exclusively via SAF — no `READ/WRITE_EXTERNAL_STORAGE`, no
+3. **Least privilege.** Storage via SAF (MediaStore only on devices without a picker) — no `READ/WRITE_EXTERNAL_STORAGE`, no
    `MANAGE_EXTERNAL_STORAGE`. `QUERY_ALL_PACKAGES` is the only sensitive permission. Adding any
    permission requires a written justification in the PR.
 4. **Dependencies are pinned.** Every version lives in `gradle/libs.versions.toml` — never inline a

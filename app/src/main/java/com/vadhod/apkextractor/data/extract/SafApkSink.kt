@@ -13,8 +13,7 @@ import java.io.OutputStream
  */
 class SafApkSink(private val context: Context, treeUri: Uri) : ApkSink {
 
-    private val root: DocumentFile = DocumentFile.fromTreeUri(context, treeUri)
-        ?.takeIf { it.isDirectory && it.canWrite() }
+    private val root: DocumentFile = writableRoot(context, treeUri)
         ?: throw IOException("Export folder is not accessible")
 
     override fun create(desiredName: String, mimeType: String): SinkFile {
@@ -33,6 +32,15 @@ class SafApkSink(private val context: Context, treeUri: Uri) : ApkSink {
         var i = 1
         while (root.findFile("$stem ($i)$ext") != null) i++
         return "$stem ($i)$ext"
+    }
+
+    companion object {
+        /** False when the folder was deleted, its storage is gone, or our access was revoked. */
+        fun isUsable(context: Context, treeUri: Uri): Boolean =
+            runCatching { writableRoot(context, treeUri) }.getOrNull() != null
+
+        private fun writableRoot(context: Context, treeUri: Uri): DocumentFile? =
+            DocumentFile.fromTreeUri(context, treeUri)?.takeIf { it.isDirectory && it.canWrite() }
     }
 
     private class SafSinkFile(

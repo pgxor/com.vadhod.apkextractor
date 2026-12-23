@@ -6,6 +6,67 @@
 
 ---
 
+## 2026-12-23 - Edge-case testing on emulators; seven fixes
+
+Tested on emulators (no phone attached): Google TV 14, Android 13, Android 10. Before/after compared
+against the v1.0.2 release APK or the previous build where noted.
+
+**Reproduced and fixed.** #2: v1.0.2 omits Alibi when it is installed while the process is alive, a
+force-stop reveals it, the new build lists it at once. #3: v1.0.2 saves nothing on Google TV 14 (the
+stub swallows the intent), the new build writes a byte-identical APK to `Download/Vadhod`.
+
+**New bugs found and fixed.**
+- Back during a run hid `ExtractionSheet` but left its window blocking touches. The sheet state now
+  refuses to hide until done, and Back is handled by a `BackHandler` in the content: toggling
+  `shouldDismissOnBackPress` had no effect on an open sheet on Android 10 (Material 3 1.4.0).
+- Rotation while the picker was open lost the pending export. Pending state moved to the ViewModel.
+- A deleted export folder failed every export. `SafApkSink.isUsable` now triggers a new prompt.
+- File names over 255 bytes: label and version are capped in UTF-8 bytes (`Filenames.kt`).
+- `extract()` ignores a second call while one is running (preventive, not reproduced).
+- Keyboard covered the empty state: `imePadding` (not re-checked on screen).
+- A label that is blank or fails to load falls back to the package name (preventive).
+
+**Also checked:** split bundle contents, name collisions, icon export, uninstall confirm and cancel,
+pull on "No matches", 145-app batch, storage full (typed error, no partial file), Files app disabled.
+
+**Final build:** lint 0 errors, 27 unit tests green, `:app:minifyReleaseWithR8` green.
+
+**Not verified:** a physical phone, a real Chromecast, Samsung, and the minified release APK at runtime.
+D-pad-only navigation on TV was not tested, and the final build was not re-run on Google TV 14 (the host
+ran out of memory); the fallback passed there on an earlier build and on Android 10 with the final code.
+
+## 2026-12-22 - Issue #3: export without a system folder picker (Google TV)
+
+**Decision (user):** where a device has no picker, save to `Download/Vadhod` via MediaStore. Recorded
+as the one exception in `rules.md` rule 4 and in `architecture.md` §9. No new permission.
+
+**What changed.** New `MediaStoreApkSink` and `DocumentPicker`. The latter treats Android TV's
+`frameworkpackagestubs` placeholder as "no picker"; AOSP's manifest shows that stub claiming both
+`OPEN_DOCUMENT_TREE` and `CREATE_DOCUMENT` at priority 99. APK and icon export both fall back, also on
+`ActivityNotFoundException`. `SinkFile.commit()` reveals a file only after a complete write. The done
+sheet and Settings show the folder. Devices with a picker behave as before. Privacy policy (md + html),
+README, CONTRIBUTING, store texts and CHANGELOG updated.
+
+**Verified:** `assembleDebug` + `testDebugUnitTest` green (5 new tests), `:app:minifyReleaseWithR8`
+green, release permissions unchanged. **Not verified on device:** the MediaStore write itself and
+detection on a real Google TV.
+
+## 2026-12-22 - Issue #1 gap closed; issue #2 diagnosed (likely the same stale list)
+
+**Issue #1.** Pull-to-refresh did nothing on the empty "No matches" / "No apps here" screens because
+`PullToRefreshBox` only sees the gesture through nested scrolling and the empty state did not scroll.
+It is now a single-item `LazyColumn` (`fillParentMaxSize`), so it can be pulled.
+
+**Issue #2 (Alibi missing on Samsung).** Not reproduced yet. Findings: v1.0.2 reads the app list
+exactly once, in `AppListViewModel`'s `init`, so an app installed while the process is alive never
+appears. `QUERY_ALL_PACKAGES` is declared, and the only entries the mapping drops are those with no
+`applicationInfo` or `sourceDir`. The reporter's screenshots show Alibi missing from both tabs, which
+rules out a User/System misclassification. Working theory: stale list, already addressed by the
+unreleased refresh work for #1. Needs a device test or the reporter's confirmation before closing.
+
+**Verified:** `assembleDebug` + `testDebugUnitTest` green (20 tests, 0 failures). **Not verified on
+device** (none attached): everything listed in the entry below, plus the pull on an empty screen.
+
 ## 2026-10-26 - Issue #1: pull-to-refresh, auto-refresh on resume, Uninstall button
 
 GitHub issue #1 (Dune9201) asked for swipe-to-refresh and an uninstall button.

@@ -52,7 +52,8 @@ Your backups actually reinstall.
 
 - **100% offline** — the app declares **no `INTERNET` permission at all**.
 - No tracking, no analytics, no crash reporting, no ads, no accounts.
-- Nothing ever leaves your device. Files are written only to the folder you pick.
+- Nothing ever leaves your device. Files are written only to the folder you pick, or to
+  `Download/Vadhod` on devices without a folder picker.
 
 ### 📦 Extract & back up
 
@@ -62,6 +63,7 @@ Your backups actually reinstall.
   removing an app.
 - Extract a single app, or **select many and batch-extract** with live per-item and overall progress.
 - Save anywhere using Android's **Storage Access Framework** — no broad storage permissions.
+  Devices without a folder picker, such as Google TV, save to `Download/Vadhod`.
 
 ### 🧩 Split-APK aware
 
@@ -116,7 +118,7 @@ This is the whole point of the app, so it is enforced rather than promised:
 | Analytics / telemetry | **None.** |
 | Ads / trackers | **None.** |
 | Accounts | **None.** |
-| Root / Shizuku | **Not used.** Public `PackageManager` + SAF only. |
+| Root / Shizuku | **Not used.** Public `PackageManager`, SAF and MediaStore only. |
 
 A unit test — [`NoInternetPermissionTest.kt`](app/src/test/java/com/vadhod/apkextractor/NoInternetPermissionTest.kt) —
 **fails the build** if `INTERNET` or `ACCESS_NETWORK_STATE` ever appears in the manifest.
@@ -134,7 +136,8 @@ Plus one ordinary, install-time permission:
   Android's own "Do you want to uninstall this app?" dialog. It cannot remove anything by itself;
   you always confirm in the system dialog.
 
-Storage is handled purely through the Storage Access Framework, so there is **no**
+Storage is handled through the Storage Access Framework, or MediaStore (`Download/Vadhod`) on devices
+without a folder picker, so there is **no**
 `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, or `MANAGE_EXTERNAL_STORAGE`.
 
 Full policy: [`store-assets/PRIVACY_POLICY.md`](store-assets/PRIVACY_POLICY.md).
@@ -188,7 +191,7 @@ app/src/main/java/com/vadhod/apkextractor/
 │   └── design/    pastel colors, gradients, theme, shared Compose components
 ├── data/          I/O and repositories, all off the main thread
 │   ├── packages/  PackageRepository, PackageManagerSource, offline Coil icon loader
-│   ├── extract/   ApkExtractor, SplitBundler (.apks), SafApkSink
+│   ├── extract/   ApkExtractor, SplitBundler (.apks), SafApkSink, MediaStoreApkSink
 │   ├── inspect/   ApkInspector (zip entries + signing SHA-256)
 │   ├── settings/  SettingsRepository (DataStore)
 │   └── share/     FileProvider share + icon PNG export

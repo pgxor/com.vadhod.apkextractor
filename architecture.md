@@ -25,7 +25,7 @@ category.
 2. **Privacy-first.** No collection of usage data. No accounts. No background services. Nothing
    leaves the device except files the **user explicitly exports** via the system file picker.
 3. **Minimal permissions / minimal attack surface.** Pure non-root. We rely only on
-   `PackageManager` + Storage Access Framework. The fewer dependencies and permissions, the smaller
+   `PackageManager` + Storage Access Framework (MediaStore only where no picker exists, §9). The fewer dependencies and permissions, the smaller
    the surface — see `libraries-used.md` §4 for everything we deliberately *don't* ship.
 4. **Open source.** License: **GPL-3.0-or-later** (SPDX `GPL-3.0-or-later`; full text in `LICENSE`).
    Reproducible, dependency-locked builds.
@@ -39,7 +39,7 @@ category.
 |---|---|
 | Access model | **Pure non-root** — `PackageManager` only, zero special permissions. |
 | Split APKs | **Both** — single `.apk` for simple apps; **bundle base+splits** (`.apks` zip) for split apps, with an option to export just the base. |
-| Save location | **User-picked folder via SAF** (`ACTION_OPEN_DOCUMENT_TREE`), persisted with a takePersistableUriPermission. Default suggestion: a subfolder under Downloads. |
+| Save location | **User-picked folder via SAF** (`ACTION_OPEN_DOCUMENT_TREE`), persisted with a takePersistableUriPermission. Default suggestion: a subfolder under Downloads. Devices without a picker (Google TV) save to `Download/Vadhod` via MediaStore. |
 | v1 feature set | Core extract + search/sort; batch multi-select extract; app details + APK inspector; share + icon export. |
 | Navigation | State-hoisted sealed `Screen` (no nav library in v1). |
 | UI toolkit | Jetpack Compose + Material 3, custom pastel theme. |
@@ -104,7 +104,9 @@ com.vadhod.apkextractor
 │  ├─ extract/                // ApkExtractor: the extraction pipeline (core correctness)
 │  │   ├─ ApkExtractor.kt
 │  │   ├─ SplitBundler.kt     // ZipOutputStream → .apks archive
-│  │   └─ ExportTarget.kt     // SAF writer (DocumentFile)
+│  │   ├─ SafApkSink.kt       // SAF writer (DocumentFile)
+│  │   ├─ MediaStoreApkSink.kt // Download/Vadhod fallback when there is no picker
+│  │   └─ DocumentPicker.kt   // Detects a missing or placeholder system picker
 │  ├─ inspect/                // ApkInspector: zip entries, manifest summary, signing info
 │  └─ settings/               // SettingsRepository (DataStore)
 └─ feature/
@@ -163,7 +165,9 @@ sealed interface ExtractResult {
   privacy is to only list launchable apps — see `questionnaire.md` Q6.
 
 ### 7.2 Extraction pipeline (the part that must be bulletproof)
-1. User picks export folder once (SAF tree URI) → persisted in DataStore.
+1. User picks export folder once (SAF tree URI) → persisted in DataStore. With no picker on the
+   device, `MediaStoreApkSink` writes to `Download/Vadhod` instead; files stay pending (hidden) until
+   `SinkFile.commit()`.
 2. For each selected app, resolve `baseApkPath` (+ splits).
 3. **SingleBaseApk:** stream-copy `base.apk` → `DocumentFile.createFile("application/vnd.android.package-archive", "<label>_<version>.apk")`.
 4. **BundleApks:** open `ZipOutputStream` on the SAF output stream; add `base.apk` + every split as
@@ -179,7 +183,8 @@ sealed interface ExtractResult {
 - Signing: `PackageManager.getPackageInfo(pkg, GET_SIGNING_CERTIFICATES)` →
   `signingInfo.apkContentsSigners` → SHA-256 fingerprint via `CertificateFactory` (no third-party lib).
 - APK inspector: list zip entries of `base.apk` via `java.util.zip.ZipFile` (read-only, lazy).
-- Icon export: render `ApplicationInfo.loadIcon(pm)` to a `Bitmap` → PNG via SAF.
+- Icon export: render `ApplicationInfo.loadIcon(pm)` to a `Bitmap` → PNG via SAF (same `Download/Vadhod`
+  fallback).
 
 ### 7.4 Share
 - `FileProvider` + `ACTION_SEND` with the extracted file's content URI (granting read to the target).
@@ -224,13 +229,20 @@ sealed interface ExtractResult {
   `FileProvider` paths scoped narrowly.
 - **No network code path exists.** A unit/lint check asserts the absence of `INTERNET` and of
   networking dependencies (see `tasks.md` T-030).
-- **No runtime-dangerous permissions** beyond package visibility; storage handled entirely by SAF
+- **No runtime-dangerous permissions** beyond package visibility; storage handled by SAF
   (no `READ/WRITE_EXTERNAL_STORAGE`, no `MANAGE_EXTERNAL_STORAGE`).
+- **MediaStore fallback** (added 2026-12-22, GitHub issue #3): Google TV has no DocumentsUI, only a
+  placeholder that rejects picker requests. There, exports go to `Download/Vadhod` via
+  `MediaStore.Downloads`, which needs no permission for an app's own files at minSdk 29. Rejected
+  alternative: launching third-party file managers, which generally do not implement the picker intents.
 - **`REQUEST_DELETE_PACKAGES`** (added 2026-10-26, GitHub issue #1): a *normal* install-time
   permission, needed only so `Intent.ACTION_DELETE` opens the system uninstall dialog (Android 9+
   rejects the intent from apps targeting API 28+ without it). It grants no ability to remove a
   package silently; the user always confirms in system UI. Offered for user apps only. Rejected
   alternative: linking to the system App-info page (zero permissions, but two taps and leaves the app).
+- **Disable / clear cache** (added 2026-12-23): both need signature-level permissions, so the detail
+  screen only opens `ACTION_APPLICATION_DETAILS_SETTINGS` for the app. No permission needed. Rejected
+  alternatives: root or Shizuku (`rules.md` rule 3).
 - **List freshness without a receiver:** on resume the list asks
   `PackageManager.getChangedPackages(seq)` whether anything changed since the last load, so no
   broadcast receiver and no background reloads are needed.

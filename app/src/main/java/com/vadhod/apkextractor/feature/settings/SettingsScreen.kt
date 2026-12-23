@@ -45,6 +45,7 @@ import com.vadhod.apkextractor.data.settings.Settings
 fun SettingsScreen(
     settings: Settings,
     exportFolderLabel: String,
+    canPickFolder: Boolean,
     onBack: () -> Unit,
     onThemeMode: (ThemeMode) -> Unit,
     onBundleToggle: (Boolean) -> Unit,
@@ -128,9 +129,11 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 2.dp),
                         )
-                        OutlinedButton(onClick = onPickFolder, modifier = Modifier.padding(top = 8.dp)) {
-                            Icon(Icons.Rounded.Folder, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-                            Text("Choose folder")
+                        if (canPickFolder) {
+                            OutlinedButton(onClick = onPickFolder, modifier = Modifier.padding(top = 8.dp)) {
+                                Icon(Icons.Rounded.Folder, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                                Text("Choose folder")
+                            }
                         }
                     }
                 }

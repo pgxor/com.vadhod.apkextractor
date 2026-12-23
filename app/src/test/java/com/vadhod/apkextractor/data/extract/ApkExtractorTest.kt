@@ -138,6 +138,29 @@ class ApkExtractorTest {
         }
     }
 
+    /** MediaStore keeps a file hidden until commit, so a missed or premature commit loses or leaks it. */
+    @Test
+    fun success_commits_after_the_stream_is_closed() = runBlocking {
+        val base = tmp.newFile("base.apk").apply { writeBytes(Random.nextBytes(512)) }
+        for (format in listOf(ExportFormat.SingleBaseApk, ExportFormat.BundleApks)) {
+            val events = mutableListOf<String>()
+            extractor.extract(appEntry(base = base.path), format, eventSink(events)) {}
+            assertEquals(listOf("close", "commit"), events.distinct())
+        }
+    }
+
+    @Test
+    fun failed_write_is_deleted_and_never_committed() = runBlocking {
+        val base = tmp.newFile("base.apk").apply { writeBytes(Random.nextBytes(512)) }
+        for (format in listOf(ExportFormat.SingleBaseApk, ExportFormat.BundleApks)) {
+            val events = mutableListOf<String>()
+            val result = extractor.extract(appEntry(base = base.path), format, eventSink(events, fail = true)) {}
+            assertTrue(result is AppResult.Failure)
+            assertEquals("delete", events.last())
+            assertTrue("commit" !in events)
+        }
+    }
+
     // --- helpers -------------------------------------------------------------
 
     private fun appEntry(base: String, splits: List<String> = emptyList()) = AppEntry(
@@ -180,6 +203,19 @@ class ApkExtractorTest {
                 override fun openOutputStream(): OutputStream = file.outputStream()
                 override fun delete() { file.delete() }
             }
+        }
+    }
+
+    /** Records the order of close / commit / delete. */
+    private fun eventSink(events: MutableList<String>, fail: Boolean = false) = object : ApkSink {
+        override fun create(desiredName: String, mimeType: String): SinkFile = object : SinkFile {
+            override val displayName = desiredName
+            override fun openOutputStream(): OutputStream = object : OutputStream() {
+                override fun write(b: Int) { if (fail) throw IOException("write failed") }
+                override fun close() { events += "close" }
+            }
+            override fun commit() { events += "commit" }
+            override fun delete() { events += "delete" }
         }
     }
 

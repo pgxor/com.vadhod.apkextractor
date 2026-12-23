@@ -19,6 +19,8 @@ data class AppEntry(
     val lastUpdateTime: Long,
     val minSdk: Int?,
     val targetSdk: Int?,
+    /** False when the user (or the system) has disabled the app in Android settings. */
+    val isEnabled: Boolean = true,
 ) {
     /** True when the app ships as split APKs (base + config splits) and needs bundling to reinstall. */
     val isSplit: Boolean get() = splitApkPaths.isNotEmpty()

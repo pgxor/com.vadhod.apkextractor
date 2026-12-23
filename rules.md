@@ -10,11 +10,13 @@
    dependency that opens sockets. A guardrail test enforces this.
 2. **No telemetry/analytics/crash-reporting/ads/billing.** No Firebase, no Crashlytics, no GA, no
    third-party SDK that transmits data. Nothing leaves the device except files the **user explicitly
-   exports** via SAF.
+   exports** via SAF, or the MediaStore fallback in rule 4.
 3. **Pure non-root.** No `su`, no Shizuku/Sui, no reflection into hidden APIs to escalate. Use only
-   public `PackageManager` + SAF.
+   public `PackageManager` + SAF (plus the MediaStore fallback in rule 4).
 4. **Least privilege.** Storage only via the Storage Access Framework — **no**
-   `READ/WRITE_EXTERNAL_STORAGE`, **no** `MANAGE_EXTERNAL_STORAGE`. The only sensitive permission is
+   `READ/WRITE_EXTERNAL_STORAGE`, **no** `MANAGE_EXTERNAL_STORAGE`. **One exception** (user decision,
+   2026-12-22, issue #3): on devices with no system picker, exports go to `Download/Vadhod` through
+   `MediaStore`, which needs no permission. Never use it where a picker is available. The only sensitive permission is
    package visibility (`QUERY_ALL_PACKAGES`), and it must stay justified and documented.
 5. **No new permission** gets added without an entry in `progress.md` explaining why and a note in
    `architecture.md` §9.

@@ -40,7 +40,9 @@ class PackageManagerSource(
         }
         return AppEntry(
             packageName = packageName,
-            label = ai.loadLabel(packageManager).toString(),
+            // A broken or empty label must not hide the app or fail the whole list.
+            label = runCatching { ai.loadLabel(packageManager).toString() }.getOrNull()
+                ?.takeIf { it.isNotBlank() } ?: packageName,
             versionName = versionName,
             versionCode = longVersionCode,
             isSystem = (ai.flags and SYSTEM_FLAGS) != 0,
@@ -51,6 +53,7 @@ class PackageManagerSource(
             lastUpdateTime = lastUpdateTime,
             minSdk = ai.minSdkVersion,
             targetSdk = ai.targetSdkVersion,
+            isEnabled = ai.enabled,
         )
     }
 

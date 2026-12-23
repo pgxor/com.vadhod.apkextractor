@@ -1,5 +1,6 @@
 package com.vadhod.apkextractor.feature.applist
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,13 +19,20 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.vadhod.apkextractor.R
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -33,10 +41,21 @@ fun ExtractionSheet(
     state: ExtractionUiState,
     onDismiss: () -> Unit,
 ) {
+    // While files are being written the sheet must stay visible: hiding it leaves its invisible window
+    // on top, blocking every touch. The sheet state refuses swipes and taps outside. Back is handled in
+    // the content below, because the sheet does not pick up a changed shouldDismissOnBackPress once open.
+    val done by rememberUpdatedState(state.done)
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { it != SheetValue.Hidden || done },
+    )
     ModalBottomSheet(
         onDismissRequest = { if (state.done) onDismiss() },
+        sheetState = sheetState,
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
+        BackHandler { if (state.done) onDismiss() }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -93,6 +112,13 @@ fun ExtractionSheet(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (state.fallbackFolder != null && ok > 0) {
+                    Text(
+                        stringResource(R.string.saved_to_folder, state.fallbackFolder),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 LazyColumn(
                     modifier = Modifier.heightIn(max = 280.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),

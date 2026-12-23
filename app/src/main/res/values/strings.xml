@@ -1,3 +1,17 @@
 <resources>
     <string name="app_name">APK Extractor</string>
+    <!-- %1$s is a folder path such as Download/Vadhod -->
+    <string name="saved_to_folder">Saved to %1$s</string>
+    <string name="export_folder_fallback">%1$s (this device has no folder picker)</string>
+    <string name="no_folder_picker">This device has no folder picker. Files are saved to %1$s.</string>
+    <string name="icon_saved_to_folder">Icon saved to %1$s</string>
+    <string name="icon_export_failed">Icon export failed</string>
+    <string name="export_folder_gone">Your export folder is no longer available. Please choose one.</string>
+    <string name="disable_or_clear_cache">Disable or clear cache</string>
+    <string name="enable_or_clear_cache">Enable or clear cache</string>
+    <string name="clear_cache">Clear cache</string>
+    <string name="opens_android_settings">Opens Android\'s settings for this app. The cache is under Storage.</string>
+    <string name="app_settings_unavailable">Couldn\'t open Android settings for this app</string>
+    <string name="status">Status</string>
+    <string name="disabled">Disabled</string>
 </resources>

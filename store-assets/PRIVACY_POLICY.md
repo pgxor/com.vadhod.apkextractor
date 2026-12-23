@@ -1,6 +1,6 @@
 # Privacy Policy — Vadhod APK Extractor
 
-_Last updated: 27 July 2026_
+_Last updated: 22 December 2026_
 
 Vadhod APK Extractor ("the app") is designed to be private by default. This policy explains what the
 app does and does not do with your information.
@@ -31,7 +31,8 @@ Nothing you do in the app ever leaves your device.
   storage permissions (`READ/WRITE_EXTERNAL_STORAGE` / `MANAGE_EXTERNAL_STORAGE`).
 
 ## Files you export
-APK and icon files you extract are written only to the folder you select via the system file picker.
+APK and icon files you extract are written only to the folder you select via the system file picker. On
+devices without a file picker, such as some TVs, they are saved to `Download/Vadhod` instead.
 You control those files entirely; the app does not track or transmit them.
 
 ## Children's privacy

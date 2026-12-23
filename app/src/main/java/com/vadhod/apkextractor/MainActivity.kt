@@ -1,9 +1,11 @@
 package com.vadhod.apkextractor
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings as AndroidSettings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -22,6 +24,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -32,6 +35,9 @@ import com.vadhod.apkextractor.core.design.theme.VadhodTheme
 import com.vadhod.apkextractor.core.design.theme.isDarkTheme
 import com.vadhod.apkextractor.core.model.AppEntry
 import com.vadhod.apkextractor.core.model.ExportFormat
+import com.vadhod.apkextractor.data.extract.DocumentPicker
+import com.vadhod.apkextractor.data.extract.MediaStoreApkSink
+import com.vadhod.apkextractor.data.extract.SafApkSink
 import com.vadhod.apkextractor.data.settings.Settings
 import com.vadhod.apkextractor.data.share.Exporters
 import com.vadhod.apkextractor.feature.applist.AppListScreen
@@ -127,12 +133,9 @@ private fun AppRoot(container: AppContainer, settings: Settings) {
     var route by rememberSaveable { mutableStateOf(Route.LIST) }
     var detailPackage by rememberSaveable { mutableStateOf<String?>(null) }
 
-    var pendingExtract by remember { mutableStateOf<Pair<List<AppEntry>, ExportFormat?>?>(null) }
-    var pendingIconApp by remember { mutableStateOf<AppEntry?>(null) }
-
     val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        val pending = pendingExtract
-        pendingExtract = null
+        val pending = vm.pendingExtract
+        vm.pendingExtract = null
         if (uri != null) {
             context.contentResolver.takePersistableUriPermission(
                 uri,
@@ -144,10 +147,10 @@ private fun AppRoot(container: AppContainer, settings: Settings) {
     }
 
     val iconPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("image/png"),
+        ActivityResultContracts.CreateDocument(Exporters.ICON_MIME),
     ) { uri ->
-        val app = pendingIconApp
-        pendingIconApp = null
+        val app = vm.pendingIconApp
+        vm.pendingIconApp = null
         if (uri != null && app != null) {
             scope.launch {
                 val ok = withContext(Dispatchers.IO) { Exporters.exportIconPng(context, app, uri) }
@@ -156,14 +159,58 @@ private fun AppRoot(container: AppContainer, settings: Settings) {
         }
     }
 
+    val iconSavedMessage = stringResource(R.string.icon_saved_to_folder, MediaStoreApkSink.FOLDER)
+    val iconFailedMessage = stringResource(R.string.icon_export_failed)
+    val appInfoFailedMessage = stringResource(R.string.app_settings_unavailable)
+    val folderGoneMessage = stringResource(R.string.export_folder_gone)
+    val noPickerMessage = stringResource(R.string.no_folder_picker, MediaStoreApkSink.FOLDER)
+
+    /** Opens the folder picker; false when this device has none (e.g. Google TV, issue #3). */
+    fun launchFolderPicker(): Boolean {
+        if (!DocumentPicker.canPickFolder(context.packageManager)) return false
+        return try {
+            folderPicker.launch(null)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        }
+    }
+
+    fun exportIcon(app: AppEntry) {
+        if (DocumentPicker.canCreateDocument(context.packageManager, Exporters.ICON_MIME)) {
+            vm.pendingIconApp = app
+            try {
+                iconPicker.launch(Exporters.iconFileName(app))
+                return
+            } catch (_: ActivityNotFoundException) {
+                vm.pendingIconApp = null
+            }
+        }
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                Exporters.exportIconPng(context, app, MediaStoreApkSink(context))
+            }
+            Toast.makeText(context, if (ok) iconSavedMessage else iconFailedMessage, Toast.LENGTH_LONG).show()
+        }
+    }
+
     fun ensureFolderAndExtract(apps: List<AppEntry>, format: ExportFormat?) {
         if (apps.isEmpty()) return
-        val tree = settings.exportTreeUri
-        if (tree != null) {
-            vm.extract(apps, Uri.parse(tree), format)
-        } else {
-            pendingExtract = apps to format
-            folderPicker.launch(null)
+        val tree = settings.exportTreeUri?.let(Uri::parse)
+        scope.launch {
+            val usable = tree != null && withContext(Dispatchers.IO) { SafApkSink.isUsable(context, tree) }
+            if (usable) {
+                vm.extract(apps, tree, format)
+                return@launch
+            }
+            // No folder yet, or the saved one was deleted, unmounted or revoked: ask for one.
+            vm.pendingExtract = apps to format
+            if (!launchFolderPicker()) {
+                vm.pendingExtract = null
+                vm.extract(apps, null, format)
+            } else if (tree != null) {
+                Toast.makeText(context, folderGoneMessage, Toast.LENGTH_LONG).show()
+            }
         }
     }
 
@@ -188,6 +235,19 @@ private fun AppRoot(container: AppContainer, settings: Settings) {
         }
     }
 
+    fun openAppInfo(app: AppEntry) {
+        runCatching {
+            context.startActivity(
+                Intent(
+                    AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", app.packageName, null),
+                ),
+            )
+        }.onFailure {
+            Toast.makeText(context, appInfoFailedMessage, Toast.LENGTH_SHORT).show()
+        }
+    }
+
     BackHandler(enabled = route != Route.LIST || state.selectionMode) {
         when {
             state.selectionMode -> vm.clearSelection()
@@ -200,16 +260,27 @@ private fun AppRoot(container: AppContainer, settings: Settings) {
 
     when (route) {
         Route.SETTINGS -> {
+            val canPickFolder = remember { DocumentPicker.canPickFolder(context.packageManager) }
             val exportLabel = settings.exportTreeUri?.let {
                 runCatching { DocumentFile.fromTreeUri(context, Uri.parse(it))?.name }.getOrNull()
-            } ?: "Not set — you'll be asked when extracting"
+            } ?: if (canPickFolder) {
+                "Not set — you'll be asked when extracting"
+            } else {
+                stringResource(R.string.export_folder_fallback, MediaStoreApkSink.FOLDER)
+            }
             SettingsScreen(
                 settings = settings,
                 exportFolderLabel = exportLabel,
+                canPickFolder = canPickFolder,
                 onBack = { route = Route.LIST },
                 onThemeMode = { scope.launch { container.settingsRepository.setThemeMode(it) } },
                 onBundleToggle = { scope.launch { container.settingsRepository.setBundleSplitsByDefault(it) } },
-                onPickFolder = { pendingExtract = null; folderPicker.launch(null) },
+                onPickFolder = {
+                    vm.pendingExtract = null
+                    if (!launchFolderPicker()) {
+                        Toast.makeText(context, noPickerMessage, Toast.LENGTH_LONG).show()
+                    }
+                },
                 onReplayOnboarding = { route = Route.LIST; replayOnboarding = true },
             )
         }
@@ -227,8 +298,9 @@ private fun AppRoot(container: AppContainer, settings: Settings) {
                     onBack = { route = Route.LIST; detailPackage = null },
                     onExtract = { a, fmt -> ensureFolderAndExtract(listOf(a), fmt) },
                     onShare = { shareApk(it) },
-                    onExportIcon = { a -> pendingIconApp = a; iconPicker.launch(Exporters.iconFileName(a)) },
+                    onExportIcon = { exportIcon(it) },
                     onUninstall = { uninstall(it) },
+                    onOpenAppInfo = { openAppInfo(it) },
                 )
             }
         }

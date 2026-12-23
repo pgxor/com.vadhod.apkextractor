@@ -12,16 +12,33 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Pull to refresh** on the app list ([#1](https://github.com/pgxor/com.vadhod.apkextractor/issues/1)).
   The list also refreshes by itself when you return to the app and something was installed, updated
   or removed meanwhile, using `PackageManager.getChangedPackages()` (no broadcast receiver, no
-  background work).
+  background work). Pulling also works on the empty "No matches" and "No apps here" screens.
 - **Uninstall button** on the detail screen for user apps
   ([#1](https://github.com/pgxor/com.vadhod.apkextractor/issues/1)). It opens Android's own
   uninstall confirmation dialog via `ACTION_DELETE`.
+
+- **Disable and clear-cache shortcut** on the detail screen. It opens Android's own settings page for
+  the app, because Android does not let a normal app do either directly. Disabled apps are marked.
+- **Export on devices without a folder picker**, such as Google TV
+  ([#3](https://github.com/pgxor/com.vadhod.apkextractor/issues/3)). APKs and icons are saved to
+  `Download/Vadhod` through MediaStore, with no new permission. Devices with a picker are unchanged.
 
 ### Changed
 
 - New permission **`REQUEST_DELETE_PACKAGES`** (a normal, install-time permission) so the system
   uninstall dialog will open; Android 9+ refuses it otherwise. It cannot uninstall anything without
   the user confirming. Still no `INTERNET`.
+
+### Fixed
+
+- Apps installed while the app was still in memory were missing from the list until it was force-stopped
+  ([#2](https://github.com/pgxor/com.vadhod.apkextractor/issues/2)). Fixed by the automatic refresh.
+- Pressing Back or swiping during an extraction hid the progress sheet and left the screen unresponsive.
+- Rotating the device while choosing a folder silently cancelled the export.
+- If the export folder was deleted, every export failed. The app now asks for a new folder.
+- Very long app names, especially in non-Latin scripts, could exceed the 255-byte file-name limit.
+- A double tap on Extract could start two extractions at once.
+- The keyboard no longer covers the search results or the "No matches" message.
 
 ## [1.0.2] — 2026-08-25
 

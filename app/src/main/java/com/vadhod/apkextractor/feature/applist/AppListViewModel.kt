@@ -10,6 +10,7 @@ import com.vadhod.apkextractor.core.model.ExportFormat
 import com.vadhod.apkextractor.core.model.SortOrder
 import com.vadhod.apkextractor.core.model.sortedByOrder
 import com.vadhod.apkextractor.core.util.AppResult
+import com.vadhod.apkextractor.data.extract.MediaStoreApkSink
 import com.vadhod.apkextractor.data.extract.SafApkSink
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +31,8 @@ data class ExtractionUiState(
     val fraction: Float,
     val results: List<ExtractItemResult> = emptyList(),
     val done: Boolean = false,
+    /** Set when files went to the fallback folder rather than one the user picked. */
+    val fallbackFolder: String? = null,
 ) {
     val failures: Int get() = results.count { !it.ok }
 }
@@ -70,6 +73,12 @@ class AppListViewModel(
 
     @Volatile private var bundleSplitsByDefault = true
     private var loadJob: Job? = null
+    private var extractJob: Job? = null
+
+    // What to do once the system picker returns. Held here, not in the UI, so rotating the screen
+    // while the picker is open does not silently drop the export.
+    var pendingExtract: Pair<List<AppEntry>, ExportFormat?>? = null
+    var pendingIconApp: AppEntry? = null
 
     init {
         viewModelScope.launch {
@@ -141,11 +150,17 @@ class AppListViewModel(
     private fun defaultFormat(app: AppEntry): ExportFormat =
         if (app.isSplit && bundleSplitsByDefault) ExportFormat.BundleApks else ExportFormat.SingleBaseApk
 
-    /** Extracts [apps] into the SAF [treeUri]. [forceFormat] overrides the per-app default. */
-    fun extract(apps: List<AppEntry>, treeUri: Uri, forceFormat: ExportFormat? = null) {
-        if (apps.isEmpty()) return
-        viewModelScope.launch {
-            val sink = runCatching { SafApkSink(appContext, treeUri) }.getOrElse { e ->
+    /**
+     * Extracts [apps] into the SAF [treeUri], or into Download/Vadhod when it is null because the
+     * device has no folder picker. [forceFormat] overrides the per-app default.
+     */
+    fun extract(apps: List<AppEntry>, treeUri: Uri?, forceFormat: ExportFormat? = null) {
+        // One at a time: a quick double tap must not start a second run over the same progress state.
+        if (apps.isEmpty() || extractJob?.isActive == true) return
+        extractJob = viewModelScope.launch {
+            val sink = runCatching {
+                if (treeUri != null) SafApkSink(appContext, treeUri) else MediaStoreApkSink(appContext)
+            }.getOrElse { e ->
                 _state.update {
                     it.copy(
                         extraction = ExtractionUiState(
@@ -192,6 +207,7 @@ class AppListViewModel(
                         fraction = 1f,
                         results = results.toList(),
                         done = true,
+                        fallbackFolder = if (treeUri == null) MediaStoreApkSink.FOLDER else null,
                     ),
                 )
             }
