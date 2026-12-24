@@ -6,6 +6,16 @@
 
 ---
 
+## 2026-12-24 - 1.1.0 failed F-Droid's rebuild check; 1.1.1 prepared
+
+1.1.0 was published on GitHub and Google Play on 2026-12-23. F-Droid's update request
+([fdroiddata!63878](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/63878)) failed `fdroid build`:
+1 of 121 APK entries differed, `assets/licenses/OFL-1.1-Nunito.txt`, CRLF in ours and LF in theirs.
+The pre-release clean-clone check ran on the same Windows machine, so it could not see this.
+
+**Fix.** `.gitattributes` forces LF. `versionCode` 7, `versionName` 1.1.1, no change to app code.
+Google Play stays on 1.1.0. See `docs/FDROID_PLAYBOOK.md` 2.1.1.
+
 ## 2026-12-23 - Version 1.1.0 prepared
 
 `versionCode` 6, `versionName` 1.1.0, F-Droid changelog `6.txt` and the Play "What's new" text

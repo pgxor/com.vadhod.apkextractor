@@ -1,0 +1,4 @@
+# Files in assets/ are packed into the APK byte for byte. With Git's Windows default (autocrlf) a text
+# asset gets CRLF endings, the APK no longer matches F-Droid's Linux build, and F-Droid rejects it.
+* text=auto eol=lf
+*.bat text eol=crlf

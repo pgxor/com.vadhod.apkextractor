@@ -7,6 +7,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.1.1] — 2026-12-24
+
+Packaging-only release (`versionCode` 7). **No functional changes** from 1.1.0.
+
+### Fixed
+
+- The bundled Nunito licence had Windows line endings in the 1.1.0 APK, so F-Droid's rebuild did not
+  match it. `.gitattributes` now forces LF on every machine.
+
 ## [1.1.0] — 2026-12-23
 
 Feature release (`versionCode` 6).

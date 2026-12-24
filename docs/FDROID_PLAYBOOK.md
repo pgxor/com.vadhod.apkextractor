@@ -149,6 +149,13 @@ git tag -a v1.2 -m "v1.2"
 
 Never build, then commit more, then tag.
 
+### 2.1.1 Force LF line endings
+
+1.1.0 failed F-Droid's reproducibility check over one file: `assets/licenses/OFL-1.1-Nunito.txt` was CRLF
+in our Windows checkout and LF in theirs. `.gitattributes` (`* text=auto eol=lf`) prevents it. A clean
+clone on the same Windows machine does **not** catch this, because it converts the file the same way, so
+also run `git ls-files --eol app/src/main | grep w/crlf` before building. It must print nothing.
+
 ### 2.2 Turn off `vcsInfo` so the above stops mattering
 
 ```kotlin

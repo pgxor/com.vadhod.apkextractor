@@ -1,0 +1,11 @@
+Same app as 1.1.0, repackaged so F-Droid can verify it.
+
+New since 1.0.2:
+- Pull down to refresh. The list also updates by itself when you return.
+- Uninstall button for user apps (Android asks you to confirm).
+- Works on Google TV and other devices with no folder picker: saves to Download/Vadhod.
+
+Fixed:
+- Newly installed apps missing from the list.
+- Exports lost when rotating, or after the export folder was deleted.
+- Screen freezing after pressing Back during an extraction.
